@@ -146,6 +146,16 @@ dialog h2{margin:0 0 12px;font-size:22px}
   <div id="tabs" role="tablist"></div>
   <div id="body"></div>
 </aside>
+<style>
+#ini{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;overflow:auto;padding:32px 20px}#ini[hidden]{display:none}
+#ini>div{width:min(420px,100%)}#ini h1{font-size:44px;line-height:1.05;font-weight:700;margin:22px 0 28px}
+#ini h2{font-size:15px;font-weight:600;color:var(--mut);margin:28px 0 6px}
+#ini button{display:block;width:100%;text-align:left;font-size:18px;min-height:52px;padding:10px 16px}#ini .m button+button{margin-top:10px}
+#ini .l button{font-size:16px;min-height:44px;padding:8px 16px;border-top:1px solid var(--line);border-radius:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ini .s{display:flex;align-items:center;color:var(--ink)}#ini .s svg{width:46px;height:46px;flex:none;fill:none;stroke:currentColor}#ini .s i{flex:1;height:2px;background:var(--acc)}
+body:has(#ini:not([hidden])) #toast{position:fixed;z-index:21;bottom:32px}
+</style>
+<div id="ini" hidden></div>
 <dialog id="dlg"></dialog>
 
 <style id="dcss">
@@ -809,7 +819,7 @@ function zoomAt(k,x=svg.clientWidth/2,y=svg.clientHeight/2){const z=clamp(V.z*k,
 const LS='plano-electrico:';let dbc=null,dirty=new Set,tmr,busy=false;
 const ls={get(k){try{return JSON.parse(localStorage.getItem(LS+k))}catch{return null}},set(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem(LS+k)}catch{}}};
 let index=ls.get('index')||[];
-function store(m){P.mod=m||Date.now();const ok=ls.set('p:'+P.id,P);index=[{id:P.id,name:P.name,mod:P.mod,syn:index.find(i=>i.id===P.id)?.syn},...index.filter(i=>i.id!==P.id)];ls.set('index',index);ls.set('cur',P.id);dirty.add(P.id);carP(P.id);
+function store(m){P.mod=m||Date.now();const ok=ls.set('p:'+P.id,P);vivo();index=[{id:P.id,name:P.name,mod:P.mod,syn:index.find(i=>i.id===P.id)?.syn},...index.filter(i=>i.id!==P.id)];ls.set('index',index);ls.set('cur',P.id);dirty.add(P.id);carP(P.id);
  $('save').textContent=dbc||cOk?'Guardando…':ok?'Guardado en este navegador':'Sin guardar: exportá una copia';clearTimeout(tmr);tmr=setTimeout(push,1200)}
 async function push(){if(!dbc||busy||!dirty.size)return;busy=true;const id=[...dirty][0];dirty.delete(id);
  try{const p=id===P.id?P:ls.get('p:'+id);if(p){await dbc.doc(id).set({name:p.name,mod:p.mod,json:JSON.stringify(p)});const i=index.find(i=>i.id===id);if(i){i.syn=1;ls.set('index',index)}}$('save').textContent='Guardado en tu cuenta'}
@@ -834,7 +844,7 @@ async function carL(){const vi=new Set,nm={};for await(const[n,h]of car.entries(
   else if(vi.has(p.id)){p.id=uid();p.name=n.replace(/\.json$/i,'');cPend.add(p.id)}
   vi.add(p.id);nm[p.id]=n;const l=index.find(i=>i.id===p.id);if(!l||l.mod<(p.mod||0)){ls.set('p:'+p.id,p);index=index.filter(i=>i.id!==p.id).concat({id:p.id,name:p.name,mod:p.mod||0});if(P.id===p.id&&!op)open_(p)}else if(l.mod>(p.mod||0))cPend.add(p.id)}
  fmap={};for(const id in nm)fmap[id]={f:nm[id],n:index.find(i=>i.id===id)?.name};ls.set('archivos',fmap);for(const i of index)if(!vi.has(i.id))cPend.add(i.id);
- index.sort((a,b)=>b.mod-a.mod);ls.set('index',index);if(P.demo&&index.length){const p=ls.get('p:'+index[0].id);if(p)open_(p)}
+ index.sort((a,b)=>b.mod-a.mod);ls.set('index',index);if(enIni())inicio();
  if(cPend.size)await carG();else $('save').textContent='Guardado en la carpeta “'+car.name+'”'}
 function cBot(){$('bCar').hidden=!car||cOk}
 async function carU(h){car=h;cOk=true;await idb(s=>s.put(h,'dir'));try{await carL()}catch{cOk=false;say('No pude leer esa carpeta.')}cBot()}
@@ -852,9 +862,29 @@ async function connect(){if(!window.claude?.use)return;try{const[db,us]=await Pr
   for(const[k,r]of rem){const l=index.find(i=>i.id===k);if(!l||l.mod<r.mod){let p;try{p=JSON.parse(r.json)}catch{continue}ls.set('p:'+k,p);index=index.filter(i=>i.id!==k).concat({id:k,name:r.name,mod:r.mod,syn:1});if(P.id===k&&!op)open_(p)}else{l.syn=1;if(l.mod>r.mod)dirty.add(k)}}
   for(const i of[...index])if(!rem.has(i.id)){if(i.syn&&i.id!==P.id){index=index.filter(j=>j!==i);ls.del('p:'+i.id)}else dirty.add(i.id)}
   index.sort((a,b)=>b.mod-a.mod);ls.set('index',index);
-  if(P.demo&&index.length){const p=ls.get('p:'+index[0].id);if(p)open_(p)}
+  if(enIni())inicio();
   $('save').textContent=P.demo?'':'Guardado en tu cuenta';push()}catch(e){}}
-function norm(p){const n=nuevo(p.name||'Plano');const q={...n,...p,set:{...SET,...p.set}};for(const k of['walls','ops','furn','devs','pipes','rooms','extra','circ','canos','prot','refs','divs'])if(!Array.isArray(q[k]))q[k]=n[k];q.devs=q.devs.filter(d=>DV[d.t]);
+/* ---------- limpieza de planos leidos ----------
+   Un plano puede venir de un archivo de otra persona o estar dañado: se descarta lo que no se puede dibujar y se sacan de los datos los signos que podrian ejecutarse como codigo. Los nombres se muestran siempre con esc() */
+const TXT=new Set(['n','name','det','te','u','g','canoT','busq','lam']),idOk=i=>typeof i==='string'&&/^[\w-]{1,40}$/.test(i);
+const NUM={walls:['x1','y1','x2','y2','t'],divs:['x1','y1','x2','y2'],ops:['s','w','h','y'],furn:['x','y','w','h'],rooms:['x','y'],refs:['x','y'],extra:['q','p'],canos:['d','p','m'],prot:['pol','a'],circ:['sec']};
+function segura(v,k,q=0){if(typeof v==='string')return TXT.has(k)?v.slice(0,300):v.replace(/[<>"'`&]/g,'');if(typeof v==='number')return k==='mod'||Math.abs(v)<1e10?v:null;if(!v||typeof v!=='object')return v;if(q>6)return null;
+ if(Array.isArray(v))return v.map(x=>segura(x,k,q+1));const o={};for(const j of Object.keys(v))if(!/[<>"'`&]/.test(j)&&j!=='__proto__')o[j]=segura(v[j],TXT.has(k)?k:j,q+1);return o}
+let rotos=0;
+function limpiar(q){const n0=rotos,sac=(k,f)=>{const L=q[k].filter(f);rotos+=q[k].length-L.length;q[k]=L},N=isFinite,nu=v=>typeof v==='number'&&N(v),vis=new Set;
+ if(!idOk(q.id))q.id=uid();q.name=String(q.name||'Plano');
+ for(const k of['circ','canos','prot','extra','walls','divs','ops','furn','rooms','refs','devs','pipes'])sac(k,o=>o&&typeof o==='object'&&idOk(o.id)&&!vis.has(k+o.id)&&(vis.add(k+o.id),(NUM[k]||[]).every(c=>nu(o[c]))));
+ sac('walls',w=>w.t>0&&hyp(w.x2-w.x1,w.y2-w.y1)>.5);sac('circ',c=>CT[c.t]&&IZ[c.sec]!==undefined);if(!q.circ.length)q.circ=nuevo('').circ;
+ const ids=k=>new Set(q[k].map(o=>o.id)),w=ids('walls'),c=ids('circ');sac('ops',o=>w.has(o.wall)&&/^(puerta|ventana)$/.test(o.t)&&o.w>0);
+ sac('devs',d=>DV[d.t]&&(d.wall?w.has(d.wall)&&nu(d.s):nu(d.x)&&nu(d.y)));const D=ids('devs');sac('pipes',p=>D.has(p.a)&&D.has(p.b)&&p.a!==p.b);
+ const cd=t=>(q.circ.find(c=>c.t===t)||q.circ.find(c=>c.t!=='LP')||q.circ[0]).id;
+ for(const o of q.devs){if(o.circ&&!c.has(o.circ))o.circ=cd(DV[o.t].ct);for(const k of['h','rot','side'])if(k in o&&!nu(o[k]))delete o[k];if(!('h'in o)&&o.wall)o.h=DV[o.t].h}
+ for(const o of q.pipes){if(o.circ&&!c.has(o.circ))o.circ=q.devs.find(d=>d.id===o.b)?.circ||cd('TUG');if(o.cano&&!q.canos.some(k=>k.id===o.cano))delete o.cano;if(o.via&&!(Array.isArray(o.via)&&o.via.every(v=>Array.isArray(v)&&nu(v[0])&&nu(v[1]))))delete o.via}
+ for(const o of q.prot)if(o.c&&o.c!=='gen'&&!c.has(o.c))o.c='';
+ for(const k in SET)if(typeof SET[k]==='number'&&!nu(q.set[k]))q.set[k]=SET[k];
+ for(const k in q.precios)if(!nu(q.precios[k])||q.precios[k]<0)delete q.precios[k];
+ return rotos-n0}
+function norm(p){p=segura(p,'');const n=nuevo(p.name||'Plano');const q={...n,...p,set:{...SET,...p.set}};for(const k of['walls','ops','furn','devs','pipes','rooms','extra','circ','canos','prot','refs','divs'])if(!Array.isArray(q[k]))q[k]=n[k];for(const k of['precios','busq'])if(!q[k]||typeof q[k]!=='object'||Array.isArray(q[k]))q[k]={};rotos=0;limpiar(q);
  if(!(p.v>=2)){q.v=2;if(q.set.punta===15)q.set.punta=20;const o={19:'k20',22:'k22',25:'k25',32:'k32'};if(q.pipes.some(x=>x.tub===32||x.tub==='32')||q.precios['cano-32'])q.canos.push({id:'k32',d:32,n:'Corrugado',p:32000,m:25});
   for(const t in o){const k=q.canos.find(k=>k.id===o[t]);if(k&&q.precios['cano-'+t]!=null)k.p=q.precios['cano-'+t]}for(const x of q.pipes)if(x.tub){x.cano=o[x.tub];delete x.tub}}
  if(!(p.v>=4)){q.v=4;const v=q.canos.find(k=>/pvc/i.test(k.n));if(v)q.set.canoT=v.n;else if(p.canos||!q.canos.length)q.canos=[...PVC(),...q.canos]}
@@ -871,9 +901,12 @@ function sugerir(tb){const L=P.prot.filter(o=>o.tb===tb),ge=P.prot.some(o=>o.c==
  if(!ge&&(tb==='P'||!P.devs.some(d=>d.t==='tableroP')))P.prot.push(T_(tb,32,'gen'));if(!L.some(o=>o.t==='dif'))P.prot.push(D_(tb));
  if(tb==='S')for(const c of M.b.used)if(!P.prot.some(o=>o.t==='ter'&&o.c===c.id))P.prot.push(T_(tb,CT[c.t].cal,c.id));
  say(P.prot.length>n?'Agregué lo que faltaba. Cambialo a tu criterio.':'No falta nada para los circuitos del plano.')}
-function open_(p){lat=null;stash=null;dt={};ver={m:true,c:true,h:new Set};P=norm(p);sel=op=null;undo=[];redo=[];last=JSON.stringify(P);model();ui();fit();if(!P.demo)ls.set('cur',P.id)}
+function open_(p){lat=null;stash=null;dt={};ver={m:true,c:true,h:new Set};P=norm(p);sel=op=null;undo=[];redo=[];last=JSON.stringify(P);model();ui();fit();if(!P.demo)ls.set('cur',P.id);vivo()}
+const vivo=()=>{try{sessionStorage.setItem('plano-electrico:abierto',P.demo?'':P.id)}catch{}};
 const nTap=()=>P.devs.filter(d=>d.wall&&tapa(d)).length;let tap0=0;
-function commit(){if(!op)fundir();const nt=nTap();if(nt>tap0)say('Hay bocas tapadas por una puerta o ventana. Están en Presupuesto, Para revisar.');tap0=nt;
+/* ninguna abertura queda mas ancha que su pared ni pasa del techo */
+function cabe(){for(const o of P.ops){const w=by('walls',o.wall);if(!w)continue;const l=wl(w),T=P.set.techo;if(o.w>l)o.w=l;o.s=clamp(o.s,o.w/2,l-o.w/2);if(o.h>T)o.h=T;if(o.t!=='puerta'&&o.y+o.h>T)o.y=Math.max(0,T-o.h)}}
+function commit(){if(!op){fundir();cabe()}const nt=nTap();if(nt>tap0)say('Hay bocas tapadas por una puerta o ventana. Están en Presupuesto, Para revisar.');tap0=nt;
  delete P.demo;const s=JSON.stringify(P);if(s===last){model();ui();return}undo.push(last);if(undo.length>80)undo.shift();redo=[];last=s;model();store();ui()}
 function hist(a,b){if(!a.length)return;stash=null;b.push(last);last=a.pop();P=JSON.parse(last);op=null;if(sel&&!by(...sel))sel=null;model();store();ui()}
 
@@ -987,7 +1020,7 @@ let dejar=!!ls.get('dejar');
 let edX=null,edP=null;const UN={rollo:['rollo','rollos'],t:['tira','tiras'],u:['unidad','unidades'],boca:['boca','bocas'],m:['metro','metros'],h:['hora','horas'],j:['juego','juegos']};
 const sl=(id,at,v,o)=>`<select id="${id}" ${at}>${o.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v??'')?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
 function fila(x,i,g){const id=x.x?'x-'+x.x.id:x.cn?'k-'+x.cn.id:x.k,est=!x.x&&!x.cn&&P.precios[x.k]==null&&!CAT[x.k.split('|')[0]][2],nm=x.l||CAT[x.k][0],u=UN[x.u]||UN.u,o=x.pr,c=o&&o.t==='ter'?o.c==='gen'?'general':by('circ',o.c)?.n||'sin asignar':'';
- const cant=x.x?'':o?c:x.gab?`${x.mod} módulos ocupados`:(x.m?nf(x.m,1)+' m':'')+(x.m&&x.q<1?' sueltos':(x.m?' · ':'')+nf(x.q,x.q%1?2:0)+' '+u[x.q===1?0:1]),av=!x.p?'<em>poné tu precio</em>':est?'<em>estimado</em>':'';
+ const cant=x.x?'':o?esc(c):x.gab?`${x.mod} módulos ocupados`:(x.m?nf(x.m,1)+' m':'')+(x.m&&x.q<1?' sueltos':(x.m?' · ':'')+nf(x.q,x.q%1?2:0)+' '+u[x.q===1?0:1]),av=!x.p?'<em>poné tu precio</em>':est?'<em>estimado</em>':'';
  const ed=o&&edP===o.id?`<div class="pe">${`<label>Polos${sl('pp-pol',`data-pt="${o.id}" data-k="pol"`,o.pol,(o.t==='ter'?[1,2,3,4]:[2,4]).map(v=>[v,v]))}</label><label>Amperes${sl('pp-a',`data-pt="${o.id}" data-k="a"`,o.a,(o.t==='ter'?TA:DA).map(v=>[v,v+' A']))}</label>`}${o.t==='dif'?`<label>Sensibilidad${sl('pp-ma',`data-pt="${o.id}" data-k="ma"`,o.ma,MA.map(v=>[v,v+' mA']))}</label>`:`<label>Protege${sl('pp-c',`data-pt="${o.id}" data-k="c"`,o.c,[['','Sin asignar'],['gen','General'],...P.circ.filter(c=>c.t!=='LP').map(c=>[c.id,`${c.n} · ${c.t}`])])}</label>`}<label class="an">Detalle (marca, curva, opcional)<input id="pp-det" data-pt="${o.id}" data-k="det" value="${esc(o.det||'')}"></label><div class="an row" style="margin:4px 0"><button class="sec" data-pk="1">Listo</button><button class="sec" data-pd="${o.id}">Borrar</button></div></div>`:'';
  return`<div class="li"><span class="n">${esc(nm)}<small>${[cant,av].filter(Boolean).join(' · ')}</small></span><b>${money(x.t)}</b>${x.x?`<small class="cq"><input id="xq-${x.x.id}" inputmode="decimal" data-xq="${x.x.id}" value="${String(x.q).replace('.',',')}" aria-label="Cantidad de ${esc(nm)}"> ${u[x.q===1?0:1]}, precio por ${u[0]}</small>`:`<small>${x.gab?sl('gab-'+x.gab,`data-gab="${x.gab}" aria-label="Tamaño del gabinete"`,P.set['gab'+x.gab]||'',[['','Tamaño automático'],...[4,8,12,18,24,36].map(z=>[z,z+' módulos'])]):'Precio por '+u[0]}</small>`}<input id="pr-${id}-${i}-${g.length}" inputmode="decimal" data-pr="${esc(id)}" aria-label="Precio de ${esc(nm)}" value="${nf(x.p,0)}">${ed}${atajo(id,x,id+'-'+i+'-'+g)}${o&&edP!==o.id?`<div class="at ac"><button data-pe="${o.id}">Editar</button></div>`:x.x?`<div class="at ac"><button data-xd="${x.x.id}">Borrar</button></div>`:''}</div>`}
 function pPre(){const b=M.b,c=checks(),gs=GR.filter(g=>g!=='Cable subterráneo'||b.X.some(x=>x.g===g)),all=gs.every(g=>gOp[g]);
@@ -1039,6 +1072,7 @@ $('body').addEventListener('change',e=>{const t=e.target,d=t.dataset,ch=t.type==
  if(d.c){const c=by('circ',d.c);c[d.k]=d.k==='n'?(v.trim()||c.n):+v;return commit()}
  if(d.k&&sel){const o=by(...sel),k=d.k;if('n' in d){const n=numv(v,NaN);if(!isFinite(n)||n<0&&k!=='rot')return panel();
    if(k==='len'){if(n>.1)setLen(o,(n>50?n:n*100)+fin(o,1)+fin(o,2))}else if(k==='rad'){const c=o.x+o.w/2,d=o.y+o.h/2;o.w=o.h=Math.max(5,n*2);o.x=c-o.w/2;o.y=d-o.h/2}else if(k==='s0')o.s=clamp(n+o.w/2+fin(by('walls',o.wall),1),o.w/2,wl(by('walls',o.wall))-o.w/2);else if(k==='s')o.s=clamp(n+fin(by('walls',o.wall),1),0,wl(by('walls',o.wall)));else if(['F','N','PE','q'].includes(k))o[k]=Math.round(n);else if(k==='t')setT(o,clamp(n,3,80));else o[k]=k==='h'&&sel[0]==='devs'?Math.min(n,hMax(o.t)):['w','h','alt'].includes(k)?Math.max(5,n):n}
+  if('n' in d&&sel[0]==='ops'){const w=by('walls',o.wall),m=Math.round((wl(w)-fin(w,1)-fin(w,2))*10)/10,T=P.set.techo;if(k==='w'&&o.w>m){o.w=Math.max(5,m);say(`La pared mide ${mt(m)}: no entra más ancha.`)}if(k==='w'){const a=fin(w,1)+o.w/2;o.s=clamp(o.s,a,Math.max(a,wl(w)-fin(w,2)-o.w/2))}if((k==='h'||k==='y')&&(o.t==='puerta'?0:o.y)+o.h>T){if(k==='y')o.y=Math.max(0,T-o.h);else o.h=Math.max(5,T-(o.t==='puerta'?0:o.y));say('Lo dejé hasta el cielorraso.')}}
   if('n' in d&&k==='h'&&o.t==='tanque'){const h=o.h;o.h=JSON.parse(last).devs.find(q=>q.id===o.id)?.h??h;conFl(o,()=>{o.h=h})}
   if('n' in d&&sel[0]==='devs'&&(k==='h'||k==='s')&&ajustar(o,k))say('La corrí: ahí hay otra boca o una abertura.');
   if('n' in d&&sel[0]==='furn'&&(k==='alt'||k==='z')){const T=P.set.techo;if(k==='alt'){o.alt=Math.min(o.alt,T);if(fZ(o)+o.alt>T){o.z=T-o.alt;say('Bajé la base para que entre bajo el cielorraso.')}}else if(o.z+fAlt(o)>T){o.z=Math.max(0,T-fAlt(o));say('A esa altura no entra: lo dejé contra el cielorraso.')}}
@@ -1186,7 +1220,7 @@ function tap(p,tc){
 svg.addEventListener('pointerup',e=>{if(tragar){tragar=false;pts.delete(e.pointerId);return}const p=w2(e);if(dt.t)dt.tap=performance.now()-dt.t<260&&hyp(p.px-dt.x,p.py-dt.y)<12;up(e);if(pend)volver()});svg.addEventListener('pointercancel',e=>{tragar=false;dt={};pts.delete(e.pointerId);pinch=null;if(op?.live){P=JSON.parse(last);model()}op=null;ui()});
 svg.addEventListener('pointerleave',()=>{if(!op){hover=null;paint()}});
 svg.addEventListener('wheel',e=>{e.preventDefault();const p=w2(e);zoomAt(Math.exp(-clamp(e.deltaY,-120,120)*.0022),p.px,p.py)},{passive:false});
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&/^[so]$/i.test(e.key)){e.preventDefault();if(e.key.toLowerCase()==='s'){document.activeElement?.blur?.();aArch()}else fi.click();return}const inp=/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='checkbox',m=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();if($('dlg').open)return;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&/^[so]$/i.test(e.key)){e.preventDefault();if(e.key.toLowerCase()==='s'){if(enIni())return;document.activeElement?.blur?.();aArch()}else fi.click();return}const inp=/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='checkbox',m=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();if($('dlg').open||enIni())return;
  if(e.key==='Shift'){if(!e.repeat&&!inp&&!lat&&!pts.size&&tmp===null){tmp=act;cambiar()}return}
  if(k==='escape'){if(op){op=null;ui()}else if(tool!=='sel')setTool('sel');else{sel=null;ui()}return}if(inp)return;
  if(m&&k==='z'){e.preventDefault();e.shiftKey?hist(redo,undo):hist(undo,redo)}else if(m&&k==='y'){e.preventDefault();hist(redo,undo)}else if(m&&k==='d'){e.preventDefault();dup()}
@@ -1211,18 +1245,18 @@ const dlg=$('dlg');dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close(
 /* guardar y abrir un plano como archivo. Si el plano ya esta en la lista, gana el mas nuevo; si el archivo es mas viejo, entra como plano aparte */
 const aArch=()=>save(cNom(P.name)+'.json',JSON.stringify(P));
 async function deArch(a){if(!a)return;let p;try{p=JSON.parse(await a.text());if(!Array.isArray(p.walls))throw 0}catch{return say(/\.(dxf|txt|svg|png|pdf|csv)$/i.test(a.name)?'Ese archivo es para otros programas. Para seguir un plano acá, abrí el que termina en .json.':'Ese archivo no es un plano de esta app.')}
- delete p.demo;p.id||=uid();p.name||=a.name.replace(/\.json$/i,'');const l=p.id===P.id&&!P.demo?P:ls.get('p:'+p.id),sm=q=>JSON.stringify({...q,mod:0});let t='Abrí “'+p.name+'”.',an=null;
+ delete p.demo;p.id||=uid();p.name||=a.name.replace(/\.json$/i,'');const l=p.id===P.id&&!P.demo?P:ls.get('p:'+p.id),sm=q=>JSON.stringify({...q,mod:0});let t='Abrí “'+p.name+'”.',an=null;if(!idOk(p.id))p.id=uid();p.name=String(p.name);try{norm(p)}catch{return say('Ese archivo está dañado y no lo pude abrir. Tu plano quedó como estaba.')}const ro=rotos;
  if(l&&sm(l)!==sm(p)){if((p.mod||0)>(l.mod||0)){an=JSON.stringify(l);t='Actualicé “'+p.name+'” con el archivo, que era más nuevo. Ctrl+Z vuelve al anterior.'}else{p.id=uid();p.name+=' (del archivo)';p.mod=0;t='El archivo es más viejo que tu plano, así que lo abrí aparte.'}}
- if(dlg.open)dlg.close();open_(p);if(an){undo=[an];ui()}store(p.mod);say(t)}
+ if(dlg.open)dlg.close();open_(p);entrar();if(an){undo=[an];ui()}store(p.mod);say(ro?`Abrí “${P.name}”, pero el archivo estaba dañado: ${ro===1?'falta 1 elemento':`faltan ${ro} elementos`}. Revisalo.`:t)}
 const fi=Object.assign(document.createElement('input'),{type:'file',id:'fi',accept:'.json,application/json',hidden:true});document.body.append(fi);fi.onchange=()=>{deArch(fi.files[0]);fi.value=''};
 addEventListener('dragover',e=>{if([...e.dataTransfer?.types||[]].includes('Files'))e.preventDefault()});
 addEventListener('drop',e=>{if(e.dataTransfer?.files?.length){e.preventDefault();deArch(e.dataTransfer.files[0])}});
 function planos(){dlg.innerHTML=`<h2>Mis planos</h2><label class="f w"><span>Nombre</span><input id="pn" value="${esc(P.name)}"></label><div>${index.map(i=>`<div class="pl"><button data-o="${esc(i.id)}">${esc(i.name)}${i.id===P.id?' (abierto)':''}</button><button data-cp="${esc(i.id)}" title="Guardar este plano en un archivo">Descargar</button><button data-x="${esc(i.id)}">Borrar</button></div>`).join('')||'<p>Todavía no guardaste ningún plano. Estás viendo el ejemplo.</p>'}</div><h3>Dónde se guardan</h3>${carT()}
- <div class="row"><button class="pri" data-n="1">Plano nuevo</button><button class="sec" data-e="1">Abrir ejemplo</button><button class="sec" data-f="1">Abrir archivo</button><button class="sec" data-c="1">Cerrar</button></div>`;
+ <div class="row"><button class="pri" data-n="1">Plano nuevo</button><button class="sec" data-e="1">Abrir ejemplo</button><button class="sec" data-f="1">Abrir archivo</button><button class="sec" data-i="1">Ir al inicio</button><button class="sec" data-c="1">Cerrar</button></div>`;
  if(!dlg.open)dlg.showModal();$('pn').onchange=e=>{const v=e.target.value.trim();if(v){P.name=v;commit();const x=dlg.querySelector(`[data-o="${CSS.escape(P.id)}"]`);if(x)x.textContent=v+' (abierto)'}};}
 dlg.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.c)dlg.close();
- if(d.n){const ho=P.set.hora,bq=P.busq,pr=P.precios,ks=P.canos.map(k=>({...k}));open_({...nuevo('Mi casa'),precios:{...pr},busq:{...bq},canos:ks,set:{...SET,hora:ho}});store();dlg.close();setTool('hab')}
+ if(d.n){dlg.close();nuevoP()}if(d.i)return inicio();
  if(d.e){open_(ejemplo());dlg.close()}
  if(d.ce)return carE();if(d.cr)return carR();if(d.cn)return carN();
  if(d.cp){const p=d.cp===P.id?P:ls.get('p:'+d.cp);if(p)await save(cNom(p.name)+'.json',JSON.stringify(p));return}
@@ -1233,6 +1267,16 @@ dlg.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)
   if(P.id===d.x){const p=index[0]&&ls.get('p:'+index[0].id);open_(p||ejemplo())}planos()}
  if(d.ex){await exp(d.ex)}});
 $('bName').onclick=planos;
+/* ---------- pantalla de inicio ---------- */
+const enIni=()=>!$('ini').hidden;
+function inicio(){if(dlg.open)dlg.close();const L=index.slice(0,5);
+ $('ini').innerHTML=`<div><div class="s" aria-hidden="true">${['tablero','luzT','llave1','toma'].map(ico).join('<i></i>')}</div><h1>Plano eléctrico</h1><div class="m"><button class="pri" data-i="n">Nuevo plano</button><button class="sec" data-i="f">Cargar plano</button><button class="sec" data-i="e">Plano de ejemplo</button></div>${L.length?`<h2>Seguir con</h2><div class="l">${L.map(i=>`<button data-o="${esc(i.id)}">${esc(i.name)}</button>`).join('')}</div>`:''}</div>`;
+ $('ini').hidden=false;for(const x of document.body.children)if(!/^(ini|dlg)$/.test(x.id)&&!x.querySelector('#toast'))x.inert=true}
+function entrar(){if(!enIni())return;$('ini').hidden=true;for(const x of document.body.children)x.inert=false}
+$('ini').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{i,o}=b.dataset;if(i==='f')return fi.click();
+ if(i==='n')nuevoP();else if(i==='e')open_(ejemplo());else{const p=ls.get('p:'+o)||(o===P.id?P:null);if(!p)return say('No pude abrir ese plano.');open_(p)}entrar()};
+const libre=n=>{const h=new Set([...index.map(i=>i.name),P.demo?'':P.name]);let k=n;for(let i=2;h.has(k);i++)k=n+' '+i;return k};
+function nuevoP(){const ho=P.set.hora,bq=P.busq,pr=P.precios,ks=P.canos.map(k=>({...k}));open_({...nuevo(libre('Mi casa')),precios:{...pr},busq:{...bq},canos:ks,set:{...SET,hora:ho}});store();setTool('hab')}
 
 /* ---------- exportar ---------- */
 let dl=null;
@@ -1317,7 +1361,12 @@ const cur=ls.get('cur'),pl=cur&&ls.get('p:'+cur);P=norm(pl||ejemplo());model();
 $('pal').querySelectorAll('[data-t]').forEach(b=>{if(DV[b.dataset.t])b.innerHTML=ico(b.dataset.t)+`<span>${b.lastChild.textContent}</span>`});
 last=JSON.stringify(P);if(pl)$('save').textContent='Guardado en este navegador';ui();fit();
 const roCv=new ResizeObserver(()=>{if(!roCv.go){roCv.go=1;fit()}else paint()});roCv.observe(svg);
-$('bCar').onclick=carR;connect();carI();
+let avP=0;
+addEventListener('storage',e=>{if(e.key===LS+'index'){const l=ls.get('index');if(Array.isArray(l)){index=l;if(enIni())inicio()}}
+ if(e.key!==LS+'p:'+P.id||!e.newValue||P.demo)return;const q=ls.get('p:'+P.id);if(!q||(q.mod||0)<=(P.mod||0))return;let n;try{n=norm(q)}catch{return}
+ const foco=document.activeElement;if(foco?.closest?.('#body,#ctx'))foco.blur();pts.clear();op=null;stash=null;undo.push(last);if(undo.length>80)undo.shift();redo=[];P=n;last=JSON.stringify(P);if(sel&&!by(...sel))sel=null;model();ui();
+ if(!avP){avP=1;say('Este plano está abierto en otra pestaña: los cambios aparecen en las dos.')}});
+$('bCar').onclick=carR;let ya;try{ya=sessionStorage.getItem('plano-electrico:abierto')}catch{}if(!(pl&&ya===P.id))inicio();connect();carI();
 window.__app={get ver(){return ver},pisa,get LT(){return LT},get P(){return P},get M(){return M},checks,dxf,lamina,pdf,planilla,svgDoc,norm,DV,model,setTool,get V(){return V}};
 }
 </script>
