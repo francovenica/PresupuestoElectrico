@@ -821,7 +821,7 @@ function prims(){if(lat)return lat.iso?iso():costado();const o=[],p=(lay,cls,g,c
  const ya=[];if(showDim)for(const f of M.rooms)f.pl.forEach((a,i)=>{const b=f.pl[(i+1)%f.pl.length],l=hyp(b[0]-a[0],b[1]-a[1]);if(l<45)return;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(ya.some(q=>same(q[0],q[1],mx,my,1)))return;ya.push([mx,my]);const u=(b[0]-a[0])/l,v=(b[1]-a[1])/l;let r=Math.atan2(v,u);if(r>PI/2+.01||r<=-PI/2+.01)r+=PI;
   const k=tam(9)+sob(mx,my,u,v,tam(14));p('Cotas','tx halo',{...T(mx-v*k,my+u*k,nf(l/100),tam(11)),r})});
  for(const f of M.rooms){const x=f.r?.x??f.cx,y=f.r?.y??f.cy+32;const[e1,e2]=aPla(0,-tam(12)*.6),[e3,e4]=aPla(0,f.r?.n?tam(12)*.65:0);if(f.r?.n)p('Textos','tb halo',T(x+e1,y+e2,f.r.n,tam(14)));p('Textos','tx halo',T(x+e3,y+e4,nf(f.ar/1e4)+' m²'+(f.ab?' al aire libre':''),tam(12)))}
- for(const r of P.rooms)if(!r._f&&r.n)p('Textos','tb halo',T(r.x,r.y,r.n,14));
+ for(const r of P.rooms)if(!r._f&&r.lib&&r.n)p('Textos','tb halo',T(r.x,r.y,r.n,14));
  for(const q of vP()){const r=M.b.PR.get(q.id);o.push(...traz(q,r,trazo(r)))}
  for(const d of vD().sort((a,b)=>(b.t==='tanque')-(a.t==='tanque'))){const g=dvis(d);sym(d.t,g,by('circ',d.circ)?.c,d.gi).forEach(g=>o.push(g));
   {const l=isLl(d.t)?efsD(d).filter(Boolean).join(' '):esLz(d.t)&&d.ef;if(l){const e=P.set.escala,[x,y]=isLl(d.t)?pGi(d,(conT(d.t)?42:LV[d.t].p+LV[d.t].c>2?47:40)+l.length*1.5):(c=>[c[0]+(DV[d.t].r+8)*e*.8,c[1]-(DV[d.t].r+8)*e*.8])(dcen(d));p('Efectos','tb halo',T(x,y,l,tam(14)))}}if(M.niv.has(d.id)){const[x,y]=loc(g,anc(d.t)+tam(10)*1.1,-8);p('Electricidad','tx halo',T(x,y,nf(dh(d)/100),tam(10)))}}
@@ -985,8 +985,9 @@ const vivo=()=>{try{sessionStorage.setItem('plano-electrico:abierto',P.demo?'':P
 const nTap=()=>P.devs.filter(d=>d.wall&&tapa(d)).length;let tap0=0;
 /* ninguna abertura queda mas ancha que su pared ni pasa del techo */
 function cabe(){for(const o of P.ops){const w=by('walls',o.wall);if(!w)continue;const l=wl(w),T=P.set.techo;if(o.w>l)o.w=l;o.s=clamp(o.s,o.w/2,l-o.w/2);if(o.h>T)o.h=T;if(o.t!=='puerta'&&o.y+o.h>T)o.y=Math.max(0,T-o.h)}}
-function commit(){if(!op){for(const w of P.walls.filter(w=>wl(w)<1))delWall(w);fundir();cabe()}const nt=nTap();if(nt>tap0)say('Hay bocas tapadas por una puerta o ventana. Están en Presupuesto, Para revisar.');tap0=nt;
- delete P.demo;const s=JSON.stringify(P);if(s===last){model();ui();return}undo.push(last);if(undo.length>80)undo.shift();redo=[];last=s;model();store();ui()}
+function commit(){if(!op){for(const w of P.walls.filter(w=>wl(w)<1))delWall(w);fundir();cabe()}/* un nombre que ya tuvo ambiente desaparece con el; vuelve si se cierra de nuevo */
+ for(const r of P.rooms)if(r._f)delete r.lib;const nt=nTap();if(nt>tap0)say('Hay bocas tapadas por una puerta o ventana. Están en Presupuesto, Para revisar.');tap0=nt;
+ delete P.demo;const s=JSON.stringify(P);if(s===last){model();ui();return}undo.push(last);if(undo.length>80)undo.shift();redo=[];last=s;model();if(sel?.[0]==='rooms'){const r=by(...sel);if(r&&!r._f&&!r.lib)sel=null}store();ui()}
 function hist(a,b){if(!a.length)return;stash=null;b.push(last);last=a.pop();P=JSON.parse(last);op=null;if(sel&&!by(...sel))sel=null;model();store();ui()}
 
 /* ---------- interfaz ---------- */
@@ -1209,7 +1210,7 @@ function hit(x,y,touch){const t=(touch?16:7)/V.z,f=(l,k)=>{for(let i=l.length-1;
  if(o=f(P.walls,w=>segD(x,y,[w.x1,w.y1],[w.x2,w.y2])<w.t/2+t*.6))return['walls',o.id];
  if(o=f(P.divs,w=>segD(x,y,[w.x1,w.y1],[w.x2,w.y2])<t*.8))return['divs',o.id];
  if(o=f(P.devs,d=>d.t==='tanque'&&hyp(d.x-x,d.y-y)<45*P.set.escala+t*.5))return['devs',o.id];
- if(o=f(P.rooms,r=>(r.n||r._f)&&Math.abs(r.x-x)<Math.max(24,r.n.length*4)&&Math.abs(r.y-y)<20))return['rooms',o.id];
+ if(o=f(P.rooms,r=>(r._f?r._f.r===r:r.lib)&&Math.abs(r.x-x)<Math.max(24,r.n.length*4)&&Math.abs(r.y-y)<20))return['rooms',o.id];
  if(o=f([...vF()].sort((a,b)=>fZ(a)-fZ(b)),a=>{const[u,v]=mL(a,x,y);return Math.abs(u)<a.w/2+t/2&&Math.abs(v)<a.h/2+t/2}))return['furn',o.id];return null}
 const pts=new Map;let pinch=null,space=false;
 svg.addEventListener('pointerdown',e=>{const p=w2(e);try{svg.setPointerCapture(e.pointerId)}catch{}pts.set(e.pointerId,p);if(document.activeElement?.closest?.('#body,#ctx'))document.activeElement.blur();
@@ -1279,7 +1280,7 @@ function tap(p,tc){
   const c=d.circ&&by('circ',d.circ),n=c?bocas(c.id):0;if(n>=13&&c.t!=='LP'&&(!isLl(d.t)||conT(d.t)))say(n>15?`${c.n} ya tiene ${n} bocas. El máximo permitido es 15.`:n===15?`${c.n} llegó al máximo de 15 bocas.`:`${c.n} está cerca del límite: ${n} de 15 bocas.`);return}
  if(AB[tool]){const{co,...ab}=AB[tool];const n=near(p.x,p.y,Math.max(35,28/V.z));if(!n)return say('Tocá sobre una pared.');const w=Math.min(ab.w,wl(n.w)-10);if(w<30)return say('Esa pared es muy corta.');
   P.ops.push({id:uid(),...ab,...(co&&{co}),wall:n.w.id,s:clamp(snapS(n.w,n.s),w/2,wl(n.w)-w/2),w,side:n.o<0?-1:1,hin:false});if(ab.rl)mejorLado(P.ops.at(-1));return commit()}
- if(tool==='amb'){const f=M.rooms.filter(f=>inF(p.x,p.y,f)).sort((a,b)=>a.tot-b.tot)[0];if(f?.r){f.r.n=f.r.n||(f.ab?'Patio':'Ambiente');sel=['rooms',f.r.id];tab='el';tool='sel';commit();return sheetName()}const r={id:uid(),x:p.x,y:p.y,n:f?.ab?'Patio':'Ambiente'};P.rooms.push(r);sel=['rooms',r.id];tab='el';tool='sel';commit();return sheetName()}
+ if(tool==='amb'){const f=M.rooms.filter(f=>inF(p.x,p.y,f)).sort((a,b)=>a.tot-b.tot)[0];if(f?.r){f.r.n=f.r.n||(f.ab?'Patio':'Ambiente');sel=['rooms',f.r.id];tab='el';tool='sel';commit();return sheetName()}const r={id:uid(),x:p.x,y:p.y,n:f?.ab?'Patio':'Ambiente',...(!f&&{lib:true})};P.rooms.push(r);sel=['rooms',r.id];tab='el';tool='sel';commit();return sheetName()}
  if(['sub','subg','pat'].includes(tool)){const h=hit(p.x,p.y,tc),d=h?.[0]==='devs'&&by(...h),on=op?.k==='pipe';
   if(!d){if(on){const q=snapPt(p.x,p.y,1);op.via.push([q.x,q.y])}else say(tool==='subg'?'Empezá en una boca, una caja o un tablero.':tool==='pat'?'Empezá en la toma a tierra o en un tablero.':'Empezá en el medidor o en un tablero.');return paint()}
   if(d.t==='tanque')return say('El cable va al flotante, no al tanque.');
