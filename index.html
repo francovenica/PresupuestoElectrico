@@ -515,6 +515,10 @@ function sentido(){const R=new Map,dv=new Map(P.devs.map(d=>[d.id,d]));for(const
   for(let i=0;i<Q.length;i++)for(const[p,o]of A.get(Q[i]))if(!vi.has(o)){vi.add(o);Q.push(o);const u=dv.get(Q[i]),v=dv.get(o),su=pe.get(u.id),e={u,v,S:[v],su,ll:isLl(u.t)||!!su?.ll,lu:esLz(u.t)||!!su?.lu};R.set(p.id,e);pe.set(o,e);or.push(e)}
   for(const e of or.reverse())if(e.su)e.su.S.push(...e.S)}
  return R}
+/* caños por cielorraso con el mismo recorrido y la misma panza: se dibujan uno al lado del otro. Es solo el dibujo, el largo no cambia */
+function parejas(PR){const G=[];for(const p of P.pipes){const q=PR.get(p.id);if(!q.cur)continue;const m=q.pts[8],e=[q.pts[0],q.pts[16]],g=G.find(g=>same(...g.m,...m,1)&&(same(...g.e[0],...e[0],1)&&same(...g.e[1],...e[1],1)||same(...g.e[0],...e[1],1)&&same(...g.e[1],...e[0],1)));g?g.l.push([p,q]):G.push({m,e,l:[[p,q]]})}
+ for(const g of G)if(g.l.length>1){const n=c=>P.circ.findIndex(q=>q.id===c);g.l.sort((a,b)=>n(a[0].circ)-n(b[0].circ));g.l.forEach(([,q],i)=>{const a=q.pts[0],b=q.pts[16],d=Math.abs(b[0]-a[0])>1?b[0]-a[0]:b[1]-a[1];q.par=(i-(g.l.length-1)/2)*(d<0?-1:1)})}}
+const trazo=r=>{if(!r.par)return r.pts;const k=r.par*(expo?4:Math.max(3,5/V.z)),q=r.pts;return q.map((p,i)=>{const a=q[Math.max(0,i-1)],b=q[Math.min(q.length-1,i+1)],l=hyp(b[0]-a[0],b[1]-a[1])||1;return[p[0]-(b[1]-a[1])/l*k,p[1]+(b[0]-a[0])/l*k]})};
 const esLz=t=>/^(luz|vent)/.test(t);
 /* cables segun el sentido. Si llega primero a la luz, al interruptor bajan fase y retornos; si llega primero al interruptor, a la luz van retornos y neutro */
 function cables(s,F,N){const u=s.u.t,v=s.v.t,ab=s.S.slice(1),lu=s.S.some(d=>esLz(d.t)),ot=t=>[...SE.values()].filter(e=>e.u===s.u&&e.S.some(d=>esLz(d.t))),A=LV[u],B=LV[v],
@@ -560,6 +564,7 @@ function compute(){const S=P.set,X=[],cab={},tub={},sub={},add=(g,k,q,l,u='u')=>
   if(p.k==='pat'){const i=r.sec+'|t';cab[i]=(cab[i]||0)+L;continue}
   for(const[k,n,sc]of[['f',r.F,r.sec],['n',r.N,r.sec],['t',r.PE,Math.max(2.5,r.sec)]])if(n){const i=sc+'|'+k;cab[i]=(cab[i]||0)+L*n}
   if(!p.shared)tub[r.cano.id]=(tub[r.cano.id]||0)+r.len*(1+S.desp/100)/100}
+ parejas(PR);
  const roll=(m,z,lim)=>{if(!S.rollos)return m/z;const n=Math.floor(m/z+1e-6),x=m-n*z;return x<.05?n:x<=lim?n+x/z:n+1};
  const nm={f:'fase y retornos',n:'neutro (celeste)',t:'tierra (verde-amarillo)'};
  Object.keys(cab).sort((a,b)=>parseFloat(a)-parseFloat(b)).forEach(i=>{const[s,k]=i.split('|'),m=cab[i];X.push({g:'Cables',k:'cable-'+s,q:roll(m,100,30),m,l:`Cable ${nf(s,s%1?1:0)} mm² ${nm[k]}`,u:'rollo'})});
@@ -817,7 +822,7 @@ function prims(){if(lat)return lat.iso?iso():costado();const o=[],p=(lay,cls,g,c
   const k=tam(9)+sob(mx,my,u,v,tam(14));p('Cotas','tx halo',{...T(mx-v*k,my+u*k,nf(l/100),tam(11)),r})});
  for(const f of M.rooms){const x=f.r?.x??f.cx,y=f.r?.y??f.cy+32;const[e1,e2]=aPla(0,-tam(12)*.6),[e3,e4]=aPla(0,f.r?.n?tam(12)*.65:0);if(f.r?.n)p('Textos','tb halo',T(x+e1,y+e2,f.r.n,tam(14)));p('Textos','tx halo',T(x+e3,y+e4,nf(f.ar/1e4)+' m²'+(f.ab?' al aire libre':''),tam(12)))}
  for(const r of P.rooms)if(!r._f&&r.n)p('Textos','tb halo',T(r.x,r.y,r.n,14));
- for(const q of vP()){const r=M.b.PR.get(q.id);o.push(...traz(q,r,r.pts))}
+ for(const q of vP()){const r=M.b.PR.get(q.id);o.push(...traz(q,r,trazo(r)))}
  for(const d of vD().sort((a,b)=>(b.t==='tanque')-(a.t==='tanque'))){const g=dvis(d);sym(d.t,g,by('circ',d.circ)?.c,d.gi).forEach(g=>o.push(g));
   {const l=isLl(d.t)?efsD(d).filter(Boolean).join(' '):esLz(d.t)&&d.ef;if(l){const e=P.set.escala,[x,y]=isLl(d.t)?pGi(d,(conT(d.t)?42:LV[d.t].p+LV[d.t].c>2?47:40)+l.length*1.5):(c=>[c[0]+(DV[d.t].r+8)*e*.8,c[1]-(DV[d.t].r+8)*e*.8])(dcen(d));p('Efectos','tb halo',T(x,y,l,tam(14)))}}if(M.niv.has(d.id)){const[x,y]=loc(g,anc(d.t)+tam(10)*1.1,-8);p('Electricidad','tx halo',T(x,y,nf(dh(d)/100),tam(10)))}}
  return o}
@@ -847,7 +852,7 @@ function selG(){if(!sel)return'';const o=by(sel[0],sel[1]);if(!o){sel=null;retur
  case'ops':{const w=by('walls',o.wall);return ln([wp(w,o.s-o.w/2),wp(w,o.s+o.w/2)])}
  case'furn':return selM(o);
  case'devs':{const c=dcen(o);return`<circle class="se" cx="${c[0]}" cy="${c[1]}" r="${DV[o.t].r*P.set.escala+5}"/>`+(isLl(o.t)?ln([pGi(o,DV[o.t].r+5),pGi(o,lGi())])+hd(...pGi(o,lGi())):'')+(isLl(o.t)?(op?.k==='ef'?[op.l]:efsD(o).filter(Boolean)).flatMap(l=>prende(o.circ,l)).map(d=>{const c=dcen(d);return`<circle class="se" cx="${c[0]}" cy="${c[1]}" r="${DV[d.t].r*P.set.escala+5}"/>`}).join(''):'')}
- case'pipes':return ln(M.b.PR.get(o.id).pts)+(o.via||[]).map(v=>hd(...v)).join('');
+ case'pipes':return ln(trazo(M.b.PR.get(o.id)))+(o.via||[]).map(v=>hd(...v)).join('');
  case'refs':return`<circle class="se" cx="${o.x}" cy="${o.y}" r="${9/V.z}"/>`;
  case'rooms':return`<circle class="se" cx="${o.x}" cy="${o.y}" r="20"/>`}return''}
 function pvG(){let s='';const t=(x,y,m)=>`<text class="pt halo" font-size="${15/V.z}" x="${x+aPla(0,-16/V.z)[0]}" y="${y+aPla(0,-16/V.z)[1]}">${m}</text>`,h=hover;
@@ -1200,7 +1205,7 @@ function snapPt(x,y,free,from,skip,eje,rel){const r={x,y,rx:x,ry:y},T=(free===2?
 function hit(x,y,touch){const t=(touch?16:7)/V.z,f=(l,k)=>{for(let i=l.length-1;i>=0;i--)if(k(l[i]))return l[i]};let o;if(tool==='sel'&&(o=f(P.refs,q=>hyp(q.x-x,q.y-y)<(touch?14:8)/V.z)))return['refs',o.id];
  if(o=f(vD().filter(d=>d.t!=='tanque'),d=>{const c=dcen(d);return hyp(c[0]-x,c[1]-y)<DV[d.t].r*P.set.escala+t*.5}))return['devs',o.id];
  if(o=f(P.ops,a=>{const w=by('walls',a.wall),q=proj(w,x,y);return Math.abs(q.s-a.s)<a.w/2&&Math.abs(q.o)<w.t/2+t*.6}))return['ops',o.id];
- if(o=f(vP(),p=>{const q=M.b.PR.get(p.id).pts;return q.some((a,i)=>i&&segD(x,y,q[i-1],a)<t)}))return['pipes',o.id];
+ {let m=t;o=null;for(const p of vP()){const q=trazo(M.b.PR.get(p.id)),d=Math.min(...q.map((a,i)=>i?segD(x,y,q[i-1],a):1e9));if(d<m-.01||d<=m&&d<t&&p.id===sel?.[1]){m=d;o=p}}if(o)return['pipes',o.id]}
  if(o=f(P.walls,w=>segD(x,y,[w.x1,w.y1],[w.x2,w.y2])<w.t/2+t*.6))return['walls',o.id];
  if(o=f(P.divs,w=>segD(x,y,[w.x1,w.y1],[w.x2,w.y2])<t*.8))return['divs',o.id];
  if(o=f(P.devs,d=>d.t==='tanque'&&hyp(d.x-x,d.y-y)<45*P.set.escala+t*.5))return['devs',o.id];
