@@ -73,6 +73,9 @@ header svg,.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width
 #zV{min-width:122px;font-weight:600}#zF svg{display:none}
 @container (max-width:680px){#slots{bottom:56px}#slots button{width:40px}#coord{bottom:104px!important}#zF span{display:none}#zF svg{display:block}#views{bottom:56px;left:auto;right:10px}#toast{bottom:108px}#vis{bottom:102px}}
 #zoom [aria-pressed=true]{color:var(--acc);font-weight:600}
+#brj{position:absolute;right:10px;bottom:60px;width:64px;height:64px;padding:2px;background:var(--bar);border:1px solid var(--line);border-radius:50%}#brj.tx{width:auto;height:auto;border-radius:8px;padding:6px 10px;font-size:15px;color:var(--ink);opacity:1}
+#brj svg{width:100%;height:100%;display:block;pointer-events:none}#brj path{fill:var(--mut)}#brj .a{fill:var(--acc)}#brj text{font-size:11px;font-weight:600;fill:var(--mut);text-anchor:middle;dominant-baseline:central}#brj .n{fill:var(--acc);font-size:13px;font-weight:700}
+@container (max-width:680px){#brj{bottom:102px;width:52px;height:52px}}
 #coord{position:absolute;left:12px;bottom:54px;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums;pointer-events:none}
 #toast{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:6px;font-size:15px;width:max-content;max-width:88%;pointer-events:none}
 </style>
@@ -83,6 +86,7 @@ header svg,.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width
   <div id="slots" role="group" aria-label="Dos herramientas a mano"><button data-sl="0"></button><button data-sl="1"></button><small>Shift</small></div>
   <div id="views" role="group" aria-label="Vista"><button data-v="pla">Planta</button><button data-v="cos">Costado</button><button data-v="iso">Isométrica</button></div>
   <div id="zoom"><button id="zO" aria-label="Alejar">−</button><button id="zF" title="Encuadrar" aria-label="Encuadrar"><span>Encuadrar</span><svg class="ic" viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button><button id="zI" aria-label="Acercar">+</button><button id="zM">Muebles</button><button id="zC">Cotas</button><button id="zV" aria-expanded="false">Circuitos</button></div>
+  <button id="brj" aria-label="Girar el plano"></button>
   <div id="vis" hidden></div>
   <div id="toast" role="status" hidden></div>
 </main>
@@ -811,7 +815,7 @@ function prims(){if(lat)return lat.iso?iso():costado();const o=[],p=(lay,cls,g,c
  const rie=showDim?P.ops.filter(o=>o.rl&&by('walls',o.wall)).map(o=>{const w=by('walls',o.wall),[i,j]=riel(o),k=(w.t/2+4)*(o.side||1);return[wp(w,i,k),wp(w,j,k)]}):[],sob=(x,y,u,v,c)=>rie.some(([p,q])=>{const f=([X,Y])=>[(X-x)*u+(Y-y)*v,-(X-x)*v+(Y-y)*u],[a,m]=f(p),[b,n]=f(q);return m>-1&&m<12&&Math.abs(m-n)<2&&Math.min(a,b)<c&&Math.max(a,b)>-c})?9:0;
  const ya=[];if(showDim)for(const f of M.rooms)f.pl.forEach((a,i)=>{const b=f.pl[(i+1)%f.pl.length],l=hyp(b[0]-a[0],b[1]-a[1]);if(l<45)return;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(ya.some(q=>same(q[0],q[1],mx,my,1)))return;ya.push([mx,my]);const u=(b[0]-a[0])/l,v=(b[1]-a[1])/l;let r=Math.atan2(v,u);if(r>PI/2+.01||r<=-PI/2+.01)r+=PI;
   const k=tam(9)+sob(mx,my,u,v,tam(14));p('Cotas','tx halo',{...T(mx-v*k,my+u*k,nf(l/100),tam(11)),r})});
- for(const f of M.rooms){const x=f.r?.x??f.cx,y=f.r?.y??f.cy+32;if(f.r?.n)p('Textos','tb halo',T(x,y-tam(12)*.6,f.r.n,tam(14)));p('Textos','tx halo',T(x,y+(f.r?.n?tam(12)*.65:0),nf(f.ar/1e4)+' m²'+(f.ab?' al aire libre':''),tam(12)))}
+ for(const f of M.rooms){const x=f.r?.x??f.cx,y=f.r?.y??f.cy+32;const[e1,e2]=aPla(0,-tam(12)*.6),[e3,e4]=aPla(0,f.r?.n?tam(12)*.65:0);if(f.r?.n)p('Textos','tb halo',T(x+e1,y+e2,f.r.n,tam(14)));p('Textos','tx halo',T(x+e3,y+e4,nf(f.ar/1e4)+' m²'+(f.ab?' al aire libre':''),tam(12)))}
  for(const r of P.rooms)if(!r._f&&r.n)p('Textos','tb halo',T(r.x,r.y,r.n,14));
  for(const q of vP()){const r=M.b.PR.get(q.id);o.push(...traz(q,r,r.pts))}
  for(const d of vD().sort((a,b)=>(b.t==='tanque')-(a.t==='tanque'))){const g=dvis(d);sym(d.t,g,by('circ',d.circ)?.c,d.gi).forEach(g=>o.push(g));
@@ -828,7 +832,7 @@ function svgP(q){const st=q.c!=null&&q.k!=='t'?` style="stroke:var(--c${q.c})${q
  if(q.k==='l')return`<path${c}${st} d="M${q.p.map(a=>n1(a[0])+' '+n1(a[1])).join('L')}${q.z?'Z':''}${(q.hs||[]).map(h=>'M'+h.map(a=>n1(a[0])+' '+n1(a[1])).join('L')+'Z').join('')}"/>`;
  if(q.k==='c')return`<circle${c}${st} cx="${n1(q.x)}" cy="${n1(q.y)}" r="${n1(q.r)}"/>`;
  if(q.k==='a')return`<path${c}${st} d="M${n1(q.x+q.r*Math.cos(q.a))} ${n1(q.y+q.r*Math.sin(q.a))}A${n1(q.r)} ${n1(q.r)} 0 ${q.b-q.a>PI?1:0} 1 ${n1(q.x+q.r*Math.cos(q.b))} ${n1(q.y+q.r*Math.sin(q.b))}"/>`;
- return`<text${c} x="${n1(q.x)}" y="${n1(q.y)}" font-size="${n1(q.h)}"${q.r?` transform="rotate(${n1(q.r*180/PI)} ${n1(q.x)} ${n1(q.y)})"`:''}>${esc(q.s)}</text>`}
+ return`<text${c} x="${n1(q.x)}" y="${n1(q.y)}" font-size="${n1(q.h)}"${q.r||q.r===0&&gra()?` transform="rotate(${n1(q.r*180/PI)} ${n1(q.x)} ${n1(q.y)})"`:''}>${esc(q.s)}</text>`}
 
 /* ---------- dibujo ---------- */
 function model(){G=graph();M={rooms:rooms()};{const g=G,m=M.rooms;G=graph(4);const n=rooms();if(n.length>m.length)M.rooms=n;else{G=g;M.rooms=rooms()}M.cut=G.cut;if(P.divs.length){const D=graph(n.length>m.length?4:1,[...P.walls,...divE()]);M.rooms=rooms(D);M.cut=D.cut}}{const Q=[];const r5=v=>Math.abs(v-Math.round(v*2)/2)<.07?Math.round(v*2)/2:v;for(const p of[...M.rooms.flatMap(f=>f.pl.map(p=>[...p,1])),...outline(quads()).flat().map(p=>p.map(r5))])if(!Q.some(q=>same(q[0],q[1],p[0],p[1],1)))Q.push(p);M.esq=Q}
@@ -846,7 +850,7 @@ function selG(){if(!sel)return'';const o=by(sel[0],sel[1]);if(!o){sel=null;retur
  case'pipes':return ln(M.b.PR.get(o.id).pts)+(o.via||[]).map(v=>hd(...v)).join('');
  case'refs':return`<circle class="se" cx="${o.x}" cy="${o.y}" r="${9/V.z}"/>`;
  case'rooms':return`<circle class="se" cx="${o.x}" cy="${o.y}" r="20"/>`}return''}
-function pvG(){let s='';const t=(x,y,m)=>`<text class="pt halo" font-size="${15/V.z}" x="${x}" y="${y-16/V.z}">${m}</text>`,h=hover;
+function pvG(){let s='';const t=(x,y,m)=>`<text class="pt halo" font-size="${15/V.z}" x="${x+aPla(0,-16/V.z)[0]}" y="${y+aPla(0,-16/V.z)[1]}">${m}</text>`,h=hover;
  if(h?.gx!=null)s+=`<path class="gu" d="M${h.gx} ${h.y}V${h.gy0}"/>`;if(h?.gy!=null)s+=`<path class="gu" d="M${h.x} ${h.gy}H${h.gx0}"/>`;
  if(op?.k==='wall'&&h){if(hyp(h.x-op.x,h.y-op.y)>1){const cer=op.pts.length>2&&same(...op.pts[0],h.x,h.y,3),pp=cer?op.pts:[...op.pts,[h.x,h.y]];for(const q of construir(pp,cer,op.fijo||ladoDe(pp,op.lado),P.set.esp,P.set.mat,false,op.ids)){const w={x1:q.i[0],y1:q.i[1],x2:q.f[0],y2:q.f[1]};s+=svgP({k:'l',z:1,cls:'pw',p:[wp(w,0,-q.t/2),wp(w,wl(w),-q.t/2),wp(w,wl(w),q.t/2),wp(w,0,q.t/2)]})}}
   s+=svgP({k:'l',cls:'pv',p:[[op.x,op.y],[h.x,h.y]]})+t((op.x+h.x)/2,(op.y+h.y)/2,mt(hyp(h.x-op.x,h.y-op.y)))}
@@ -861,18 +865,28 @@ function pvG(){let s='';const t=(x,y,m)=>`<text class="pt halo" font-size="${15/
  if(h&&DV[tool]&&!op){const q=place(tool,h.rx,h.ry);if(q)s+=`<g opacity=".6">${sym(tool,dpos(q),1).map(svgP).join('')}</g>`}
  if(h&&AB[tool]&&!op){const n=near(h.rx,h.ry,Math.max(35,28/V.z));if(n){const w=AB[tool].w;s+=svgP({k:'l',cls:'se',p:[wp(n.w,snapS(n.w,n.s)-w/2),wp(n.w,snapS(n.w,n.s)+w/2)]})}}
  return s}
+/* la planta se puede girar de a 90 grados: es solo la vista, las medidas y el archivo no cambian */
+let giro=0;const gra=()=>lat||expo?0:giro,aPan=(x,y)=>[[x,y],[-y,x],[-x,-y],[y,-x]][gra()],aPla=(x,y)=>[[x,y],[y,-x],[-x,-y],[-y,x]][gra()];
+/* los textos quedan siempre derechos para leer */
+const alDer=h=>gra()?h.replace(/<text([^>]*)>/g,(t,a)=>{const x=a.match(/ x="([^"]+)"/)?.[1],y=a.match(/ y="([^"]+)"/)?.[1],m=a.match(/ transform="rotate\(([-\d.]+)[^"]*"/),g=gra()*90;let k=m?(+m[1]+g)%360:0;if(k>180)k-=360;if(k<=-180)k+=360;if(k>90.5)k-=180;if(k<-89.5)k+=180;return`<text${a.replace(/ transform="[^"]*"/,'')} transform="rotate(${n1(k-g)} ${x} ${y})">`}):h;
+const RUMBO=['norte','noreste','este','sudeste','sur','sudoeste','oeste','noroeste'];
+function brujula(){const B=$('brj'),no=P.set.norte||0;if(lat&&!lat.iso){B.innerHTML=`<span>Mirando al ${RUMBO[Math.round((((lat.d*90-no)%360+360)%360)/45)%8]}</span>`;B.className='tx';B.title='';B.disabled=true;return}
+ let a=no+gra()*90;if(lat){const{uv}=P3(),k=no*PI/180,[u,v]=uv(Math.sin(k),-Math.cos(k));a=Math.atan2(u-v,-(u+v))*180/PI}
+ const p=(d,l)=>{const q=(a+d)*PI/180;return`<text x="${n1(30+21*Math.sin(q))}" y="${n1(30-21*Math.cos(q))}"${l==='N'?' class="n"':''}>${l}</text>`};
+ B.className='';B.disabled=false;B.title='Girar el plano';B.innerHTML=`<svg viewBox="0 0 60 60" aria-hidden="true"><g transform="rotate(${n1(a)} 30 30)"><path class="a" d="M30 16L35 30H25Z"/><path d="M30 44L35 30H25Z"/></g>${p(0,'N')}${p(90,'E')}${p(180,'S')}${p(270,'O')}</svg>`}
+function girarV(){if(lat)return gi(-1);const c=[svg.clientWidth/2,svg.clientHeight/2],m=aPla((c[0]-V.x)/V.z,(c[1]-V.y)/V.z);giro=(giro+1)%4;const q=aPan(...m);V.x=c[0]-q[0]*V.z;V.y=c[1]-q[1]*V.z;fit()}
 let raf=0;const paint=()=>{raf||=requestAnimationFrame(()=>{raf=0;draw()})};
-function draw(){const W=svg.clientWidth,H=svg.clientHeight,z=V.z,x0=-V.x/z,y0=-V.y/z,x1=(W-V.x)/z,y1=(H-V.y)/z;let g='',st=10;while(st*z<9)st*=st===10||st===100?5:2;const pm=prims().map(svgP),sg=Math.max(100,st*5);let pf='';if(lat?.iso){
+function draw(){const W=svg.clientWidth,H=svg.clientHeight,z=V.z,eA=aPla(-V.x/z,-V.y/z),eB=aPla((W-V.x)/z,(H-V.y)/z),x0=Math.min(eA[0],eB[0]),y0=Math.min(eA[1],eB[1]),x1=Math.max(eA[0],eB[0]),y1=Math.max(eA[1],eB[1]);brujula();let g='',st=10;while(st*z<9)st*=st===10||st===100?5:2;const pm=prims().map(svgP),sg=Math.max(100,st*5);let pf='';if(lat?.iso){
   /* la grilla va apoyada en el piso: lineas del plano proyectadas, encima del piso y debajo de todo lo demas */
   const{pr,inv}=P3(),c=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(p=>inv(...p)),a0=Math.min(...c.map(p=>p[0])),a1=Math.max(...c.map(p=>p[0])),b0=Math.min(...c.map(p=>p[1])),b1=Math.max(...c.map(p=>p[1])),q=(x,y)=>pr(x,y).map(n1).join(' ');
   const gi=(s,k)=>{let d='';for(let x=Math.ceil(a0/s)*s;x<a1;x+=s)d+=`M${q(x,b0)}L${q(x,b1)}`;for(let y=Math.ceil(b0/s)*s;y<b1;y+=s)d+=`M${q(a0,y)}L${q(a1,y)}`;return`<path class="${k}" d="${d}"/>`};
   pf=pm.splice(0,LT.nf).join('')+gi(st,'g1')+gi(sg,'g2')}else{
  const gl=(s,c)=>{let d='';for(let x=Math.ceil(x0/s)*s;x<x1;x+=s)d+=`M${x} ${y0}V${y1}`;for(let y=Math.ceil(y0/s)*s;y<y1;y+=s)d+=`M${x0} ${y}H${x1}`;return`<path class="${c}" d="${d}"/>`};
  g+=gl(st,'g1')+gl(sg,'g2')}
- svg.innerHTML=`<g class="d" transform="translate(${V.x} ${V.y}) scale(${z})">${g}${pf}${pm.join('')}${lat?lat.iso?selI():selL():selG()+refG()+pvG()}</g>`}
+ svg.innerHTML=`<g class="d" transform="translate(${V.x} ${V.y}) rotate(${gra()*90}) scale(${z})">${g}${pf}${alDer(pm.join('')+(lat?lat.iso?selI():selL():selG()+refG()+pvG()))}</g>`}
 function bounds(){if(lat?.iso){iso();return LT.bb}if(lat){costado();return[LT.x0-60,-LT.yt-40,LT.x1+60,LT.y0+45]}const x=[],y=[];const a=(p,q)=>{x.push(p);y.push(q)};for(const w of P.walls){a(w.x1,w.y1);a(w.x2,w.y2)}for(const f of P.furn){a(f.x,f.y);a(f.x+f.w,f.y+f.h)}for(const d of P.devs)a(...dcen(d));for(const p of P.pipes)(p.via||[]).forEach(v=>a(...v));
  return x.length?[Math.min(...x)-45,Math.min(...y)-45,Math.max(...x)+45,Math.max(...y)+45]:[-50,-50,650,450]}
-function fit(){const[a,b,c,d]=bounds(),W=svg.clientWidth,t=$('ctx').offsetHeight+(lat?18:10),H=svg.clientHeight-t-($('cv').clientWidth>680?lat?54:6:104);V.z=clamp(Math.min(W/(c-a),(H-10)/(d-b)),.05,4);V.x=(W-(a+c)*V.z)/2;V.y=(H-(b+d)*V.z)/2+t;paint()}
+function fit(){const B=bounds(),eA=aPan(B[0],B[1]),eB=aPan(B[2],B[3]),a=Math.min(eA[0],eB[0]),b=Math.min(eA[1],eB[1]),c=Math.max(eA[0],eB[0]),d=Math.max(eA[1],eB[1]),W=svg.clientWidth,t=$('ctx').offsetHeight+(lat?18:10),H=svg.clientHeight-t-($('cv').clientWidth>680?lat||gra()?54:6:104);V.z=clamp(Math.min(W/(c-a),(H-10)/(d-b)),.05,4);V.x=(W-(a+c)*V.z)/2;V.y=(H-(b+d)*V.z)/2+t;paint()}
 function zoomAt(k,x=svg.clientWidth/2,y=svg.clientHeight/2){const z=clamp(V.z*k,.05,12);V.x=x-(x-V.x)*z/V.z;V.y=y-(y-V.y)*z/V.z;V.z=z;paint()}
 
 /* ---------- guardado ---------- */
@@ -941,7 +955,7 @@ function limpiar(q){const n0=rotos,sac=(k,f)=>{const L=q[k].filter(f);rotos+=q[k
  for(const o of q.devs){if(o.circ&&!c.has(o.circ))o.circ=cd(DV[o.t].ct);for(const k of['h','rot','side'])if(k in o&&!nu(o[k]))delete o[k];if(!('h'in o)&&o.wall)o.h=DV[o.t].h}
  for(const o of q.pipes){if(o.circ&&!c.has(o.circ))o.circ=q.devs.find(d=>d.id===o.b)?.circ||cd('TUG');if(o.cano&&!q.canos.some(k=>k.id===o.cano))delete o.cano;if(o.via&&!(Array.isArray(o.via)&&o.via.every(v=>Array.isArray(v)&&nu(v[0])&&nu(v[1]))))delete o.via}
  for(const o of q.prot)if(o.c&&o.c!=='gen'&&!c.has(o.c))o.c='';
- for(const k in SET)if(typeof SET[k]==='number'&&!nu(q.set[k]))q.set[k]=SET[k];
+ for(const k in SET)if(typeof SET[k]==='number'&&!nu(q.set[k]))q.set[k]=SET[k];if('norte'in q.set&&!nu(q.set.norte))delete q.set.norte;
  for(const k in q.precios)if(!nu(q.precios[k])||q.precios[k]<0)delete q.precios[k];
  return rotos-n0}
 function norm(p){p=segura(p,'');const n=nuevo(p.name||'Plano');const q={...n,...p,set:{...SET,...p.set}};for(const k of['walls','ops','furn','devs','pipes','rooms','extra','circ','canos','prot','refs','divs'])if(!Array.isArray(q[k]))q[k]=n[k];for(const k of['precios','busq'])if(!q[k]||typeof q[k]!=='object'||Array.isArray(q[k]))q[k]={};rotos=0;limpiar(q);
@@ -961,7 +975,7 @@ function sugerir(tb){const L=P.prot.filter(o=>o.tb===tb),ge=P.prot.some(o=>o.c==
  if(!ge&&(tb==='P'||!P.devs.some(d=>d.t==='tableroP')))P.prot.push(T_(tb,32,'gen'));if(!L.some(o=>o.t==='dif'))P.prot.push(D_(tb));
  if(tb==='S')for(const c of M.b.used)if(!P.prot.some(o=>o.t==='ter'&&o.c===c.id))P.prot.push(T_(tb,CT[c.t].cal,c.id));
  say(P.prot.length>n?'Agregué lo que faltaba. Cambialo a tu criterio.':'No falta nada para los circuitos del plano.')}
-function open_(p){lat=null;stash=null;dt={};ver={m:true,c:true,h:new Set};P=norm(p);sel=op=null;undo=[];redo=[];last=JSON.stringify(P);model();ui();fit();if(!P.demo)ls.set('cur',P.id);vivo()}
+function open_(p){giro=0;lat=null;stash=null;dt={};ver={m:true,c:true,h:new Set};P=norm(p);sel=op=null;undo=[];redo=[];last=JSON.stringify(P);model();ui();fit();if(!P.demo)ls.set('cur',P.id);vivo()}
 const vivo=()=>{try{sessionStorage.setItem('plano-electrico:abierto',P.demo?'':P.id)}catch{}};
 const nTap=()=>P.devs.filter(d=>d.wall&&tapa(d)).length;let tap0=0;
 /* ninguna abertura queda mas ancha que su pared ni pasa del techo */
@@ -1089,7 +1103,7 @@ function pPre(){const b=M.b,c=checks(),gs=GR.filter(g=>g!=='Cable subterráneo'|
  <label class="f"><span>Redondear a rollos enteros<small style="display:block;color:var(--mut)">Hasta 30 m de cable o 5 m de corrugado se cuentan sueltos. El PVC va por tira</small></span><input type="checkbox" id="f-rollos" data-set="rollos"${P.set.rollos?' checked':''}></label>
  ${c.length?`<details data-g="rev"${gOp.rev?' open':''}><summary class="gt"><span>Para revisar</span><span>${c.length}</span></summary><ul class="chk">${c.slice(0,12).map(q=>`<li>${esc(q.s)}${q.id?` <button data-go="${q.id.join(',')}">Ver</button>`:''}</li>`).join('')}${c.length>12?`<li>Y ${c.length-12} más.</li>`:''}</ul></details>`:''}
  <div class="maps">Comprar cerca, en Google Maps: ${lk(uMap('casa de electricidad'),'Casas de electricidad')} ${lk(uMap('ferretería'),'Ferreterías')}</div>
- <div class="row"><button class="sec" data-ga="${all?0:1}">${all?'Plegar todo':'Desplegar todo'}</button><button class="sec" data-a="csv">Descargar planilla</button><button class="sec" data-a="copy">Copiar lista</button></div>
+ <div class="row"><button class="sec" data-ga="${all?0:1}">${all?'Plegar todo':'Desplegar todo'}</button><button class="sec" data-a="prP">Descargar PDF</button><button class="sec" data-a="csv">Descargar planilla</button><button class="sec" data-a="copy">Copiar lista</button></div>
  ${gs.map(g=>{const l=b.X.filter(x=>x.g===g),t=GT[g],mo=g==='Mano de obra';return`<details data-g="${g}"${gOp[g]?' open':''}><summary class="gt"><span>${g}</span><span>${money(l.reduce((a,x)=>a+x.t,0))}</span></summary>
   ${mo?`<div class="hs"><label>Horas de trabajo<input id="mo-h" inputmode="decimal" data-set="horas" value="${String(P.set.horas).replace('.',',')}"></label><label>Precio por hora<input id="mo-p" inputmode="decimal" data-set="hora" value="${nf(P.set.hora,0)}"></label></div>${atajo('obra',{g,k:'obra'},'obra')}`:''}
   ${t&&!P.prot.some(o=>o.tb===t)?'<p class="va">Todavía no tiene protecciones. Agregá las que vayas a poner.</p>':''}
@@ -1109,7 +1123,7 @@ function pCir(){return`<h2>Circuitos</h2><p>Cada circuito define el color del ca
  <h3>Puesta a tierra</h3>${FN('Puestas a tierra','tierra',P.set.tierra).replace('data-k','data-set')}`}
 function pCan(){const f=(k,q,l,v,x='')=>`<label>${l}<input id="k-${esc(k.id)}-${q}" data-kc="${esc(k.id)}" data-k="${q}" value="${esc(v)}" ${x}></label>`,d='inputmode="decimal"';
  return`<h2>Caños</h2><p>Creá los caños que usás, con su diámetro y precio. Después elegís cuál colocar al dibujar, o lo cambiás tocando un caño del plano.</p><label class="f"><span>Los caños en “automático” usan</span>${sl('f-canoT','data-kt="1"',tipos().includes(P.set.canoT)?P.set.canoT:tipos()[0],tipos().map(t=>[t,t]))}</label>${ordK().map(k=>`<div class="ci"><div class="h" style="grid-template-columns:minmax(0,1fr) auto"><b>${esc(kN(k))}</b><button data-kd="${esc(k.id)}" aria-label="Borrar ${esc(kN(k))}">✕</button></div><p>${mt((M.b.tub[k.id]||0)*100)} en el plano · hasta ${[1.5,2.5,4].map(s=>`${cap(k.d,s)>90?'más de 12':cap(k.d,s)} de ${nf(s,1)}`).join(', ')} mm², más la tierra</p><div class="g" style="grid-template-columns:repeat(2,minmax(0,1fr))">${f(k,'d','⌀ (mm)',nf(k.d,k.d%1?1:0),d)}${f(k,'n','Tipo',k.n)}${f(k,'p',`Precio de ${k.m<=6?'la tira':'l rollo'} ($)`.replace('de l ','del '),nf(k.p,0),d)}${f(k,'m','Metros por '+(k.m<=6?'tira':'rollo'),nf(k.m,k.m%1?1:0),d)}</div></div>`).join('')}<div class="row"><button class="pri" data-ka="1">Crear caño</button></div>`}
-function pAj(){const s=P.set,f=(l,k)=>FN(l,k,s[k]).replace('data-k','data-set');return`<h2>Ajustes del plano</h2>${f('Altura de todas las paredes (cm)','techo')}${f('Espesor de paredes nuevas (cm)','esp')}${f('Paso de la grilla (cm)','snap')}${f('Tamaño de los símbolos (1 = normal)','escala')}<h3>Cómputo de materiales</h3>${f('Cable extra por boca, para empalmes (cm)','punta')}${f('Desperdicio (%)','desp')}${f('Profundidad del cable subterráneo (cm)','prof')}
+function pAj(){const s=P.set,f=(l,k)=>FN(l,k,s[k]).replace('data-k','data-set');return`<h2>Ajustes del plano</h2>${f('Altura de todas las paredes (cm)','techo')}${f('Espesor de paredes nuevas (cm)','esp')}${f('Paso de la grilla (cm)','snap')}${f('Tamaño de los símbolos (1 = normal)','escala')}${FS('El norte queda hacia','norte',s.norte??'',[['','Sin definir'],[0,'Arriba'],[45,'Arriba a la derecha'],[90,'La derecha'],[135,'Abajo a la derecha'],[180,'Abajo'],[225,'Abajo a la izquierda'],[270,'La izquierda'],[315,'Arriba a la izquierda']]).replace('data-k','data-set')}<p>Según el plano sin girar. Cuando lo definís, la flecha del norte también sale en la lámina.</p><h3>Cómputo de materiales</h3>${f('Cable extra por boca, para empalmes (cm)','punta')}${f('Desperdicio (%)','desp')}${f('Profundidad del cable subterráneo (cm)','prof')}
  <h3>Cómo se mide</h3><p>El cable extra por boca se suma en cada punta de cable que entra a una caja, uno por conductor.</p><p>Por cielorraso se cuenta la línea recta entre las dos bocas, más la bajada desde el cielorraso hasta cada una. La curva es solo el dibujo.</p><p>Por pared se sigue el camino más corto por dentro de las paredes. Si en el medio hay una puerta o una ventana, suma lo que hace falta para pasar por arriba o por abajo.</p><p>El cable subterráneo suma el largo de la zanja, la profundidad en las dos puntas y la subida hasta cada tablero.</p>
  <h3>De dónde salen los límites</h3><p>Bocas por circuito, secciones mínimas, corriente de los cables y cables por caño son de la AEA 90364-7-770, edición 2017. El resultado es una ayuda para presupuestar: el proyecto lo tiene que revisar un electricista matriculado.</p>`}
 function panel(top){if(sel?.[0]!=='walls'){mas=[];sumar=false}else if(!mas.includes(sel[1]))mas=[];const B=$('body'),y=B.scrollTop,f=document.activeElement?.id;[...$('tabs').children].forEach(b=>b.dataset.k&&b.setAttribute('aria-selected',b.dataset.k===tab));
@@ -1126,6 +1140,7 @@ $('body').addEventListener('change',e=>{const t=e.target,d=t.dataset,ch=t.type==
  if(d.xq){P.extra.find(x=>x.id===d.xq).q=Math.max(0,numv(v));return commit()}
  if(d.gab){P.set['gab'+d.gab]=+v||'';return commit()}
  if(d.pt){const o=P.prot.find(o=>o.id===d.pt);o[d.k]=d.k==='det'?v.trim():d.k==='c'?v:+v;return commit()}
+ if(d.set==='norte'){if(v==='')delete P.set.norte;else P.set.norte=+v;return commit()}
  if(d.set){if(ch)P.set[d.set]=v;else{const n=numv(v,SET[d.set]),lim={techo:[180,600],esp:[5,60],snap:[1,50],escala:[.3,3],punta:[0,100],desp:[0,100],prof:[0,200],horas:[0,9999],hora:[0,1e9],dif:[0,9],tierra:[0,9],gen:[20,40]}[d.set];P.set[d.set]=clamp(n,...lim);if(d.set==='techo'){const T=P.set.techo;for(const q of P.devs)if(q.h>hMax(q.t))q.h=T;for(const q of P.furn){const a=fAlt(q);if(a>T)q.alt=T;if(fZ(q)&&fZ(q)+a>T)q.z=Math.max(0,T-a)}}}commit();if(lat&&d.set==='techo')fit();return}
  if(d.efs&&sel){const o=by(...sel),l=efsD(o);l[+d.efs]=v;o.efs=l;return commit()}
  if(d.kt){P.set.canoT=v;return commit()}
@@ -1159,7 +1174,7 @@ $('body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(d.ca){gOp['cir:'+d.ca]=true;addCirc(d.ca);return commit()}
  if(d.cd){if(P.devs.some(x=>x.circ===d.cd)||P.pipes.some(x=>x.circ===d.cd))return say('Ese circuito tiene bocas o caños. Pasalos a otro antes de borrarlo.');P.circ=P.circ.filter(c=>c.id!==d.cd);for(const o of P.prot)if(o.c===d.cd)o.c='';return commit()}
  const o=sel&&by(...sel);
- if(d.a==='csv')return csv();if(d.a==='pla')return csvP();if(d.a==='copy')return copy();if(!o)return;
+ if(d.a==='prP')return exp('prP');if(d.a==='csv')return csv();if(d.a==='pla')return csvP();if(d.a==='copy')return copy();if(!o)return;
  if(d.efb){const l=efsD(o),i=+d.efb;l[i]||=letraN(o.circ);o.efs=l;const c=o.circ,q=l[i];if(tool!=='sel')setTool('sel');commit();op={k:'ef',l:q,c};if(!wide())document.body.classList.remove('sheet');return ui()}
  if(d.a==='wS'){sumar=!sumar;return panel()}if(d.a==='wD'){derechaP(o);return commit()}if(d.a==='wC'){separarP(o);return commit()}if(d.a==='wJ'){const e=juntarP(elegidas());if(e){P=JSON.parse(last);model();return say(e)}sumar=false;return commit()}
  if(d.a==='del')return del();if(d.a==='dup')return dup();if(d.a==='hin')o.hin=!o.hin;if(d.a==='rot')o.rot=((o.rot||0)+PI/2)%(2*PI);if(d.a==='side'){o.side=-(o.side||1);if(sel[0]==='devs')ajustar(o);if(o.rl&&mejorLado(o))say('De este lado el riel no entraba: ahora corre para el otro.')}if(d.a==='gir'){o.gi=((o.gi||0)+45)%360;if(!o.gi)delete o.gi}if(d.a==='inv'){if(o.inv)delete o.inv;else o.inv=true}commit()});
@@ -1167,7 +1182,7 @@ function del(){if(!sel)return;const o=by(...sel);if(sel[0]==='walls'){elegidas()
 function dup(){if(!sel||!['furn','devs'].includes(sel[0]))return;const o={...by(...sel),id:uid()};delete o.efs;if(o.wall){o.s=clamp(o.s+60,0,wl(by('walls',o.wall)));if(sel[0]==='devs'){ajustar(o);if(encima(o))return say('No entra otra boca en esa pared a esa altura.')}}else{o.x+=30;o.y+=30;if(sel[0]==='furn')acomodar(o,o.x+o.w/2,o.y+o.h/2);else apartar(o)}P[sel[0]].push(o);sel=[sel[0],o.id];commit()}
 
 /* ---------- puntero ---------- */
-const w2=e=>{const r=svg.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;return{px,py,x:(px-V.x)/V.z,y:(py-V.y)/V.z}};
+const w2=e=>{const r=svg.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;const[x,y]=aPla((px-V.x)/V.z,(py-V.y)/V.z);return{px,py,x,y}};
 function snapPt(x,y,free,from,skip,eje,rel){const r={x,y,rx:x,ry:y},T=(free===2?16:12)/V.z,g=P.set.snap;let best=T;
  const nodes=eje?[]:[...M.esq];if(op?.pts)nodes.push(...op.pts.map(p=>[...p,1]));if(!eje)for(const d of P.divs)if(d!==skip)nodes.push([d.x1,d.y1],[d.x2,d.y2]);if(eje)for(const w of P.walls)if(w!==skip)nodes.push([w.x1,w.y1,1],[w.x2,w.y2,1]);for(const q of P.refs)nodes.push([q.x,q.y,1]);
  for(const n of nodes){const d=hyp(x-n[0],y-n[1]);if(d<best){best=d;r.x=n[0];r.y=n[1];r.node=1}}if(r.node)return r;
@@ -1291,7 +1306,7 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey
  else if(!m&&k==='l'&&op?.k==='wall'){otroLado()}else if(!m&&k==='l'&&!lat&&!op&&sel?.[0]==='pipes'&&M.b.PR.get(sel[1])?.cur){const o=by(...sel);if(o.inv)delete o.inv;else o.inv=true;commit()}else if(!m&&(k==='delete'||k==='backspace')){e.preventDefault();del()}else if(k===' '&&e.target===document.body){space=true;e.preventDefault()}
  else if(/^[0-9]$/.test(k)&&!m&&!$('num').hidden){$('num').focus()}});
 addEventListener('keyup',e=>{if(e.key==='Shift')volver();if(e.key===' ')space=false});
-$('bUndo').onclick=()=>hist(undo,redo);$('bRedo').onclick=()=>hist(redo,undo);$('zI').onclick=()=>zoomAt(1.3);$('zO').onclick=()=>zoomAt(1/1.3);$('zF').onclick=fit;$('zC').onclick=()=>{showDim=!showDim;ui()};
+$('bUndo').onclick=()=>hist(undo,redo);$('bRedo').onclick=()=>hist(redo,undo);$('zI').onclick=()=>zoomAt(1.3);$('zO').onclick=()=>zoomAt(1/1.3);$('zF').onclick=fit;$('brj').onclick=girarV;$('zC').onclick=()=>{showDim=!showDim;ui()};
 $('zM').onclick=()=>{ver.m=!ver.m;verOk()};
 /* si lo seleccionado quedo escondido, se suelta */
 function verOk(){if(sel&&({furn:vF,pipes:vP,devs:vD}[sel[0]]?.().every(o=>o.id!==sel[1])))sel=null;pVis();ui()}
@@ -1359,6 +1374,7 @@ function lamina(){const L={hoja:'A4',esc:'auto',pl:true,...P.set.lam},la=lat,sD=
  const N=L.esc==='auto'?ESC.find(e=>e>=q.m)||Math.ceil(q.m/100)*100:+L.esc,no=N<q.m-.01;lamN=N;
  const K=10/N,pw=w*K,ph=h*K,y1=q.H-10-q.sh,tx=(x,y,s,h=3,e='')=>`<text x="${x}" y="${y}" font-size="${h}" style="text-anchor:start;${e}">${esc(s)}</text>`,cab=(W,H)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W*5}" height="${H*5}" style="color-scheme:light"><style>${estD()} .m{stroke-width:2.4!important}</style><rect width="${W}" height="${H}" fill="#fff"/>`;
  let g=cab(q.W,q.H)+`<svg x="10" y="10" width="${q.aw}" height="${q.ah}" viewBox="${(a+c)/2-q.aw/K/2} ${(b+d)/2-q.ah/K/2} ${q.aw/K} ${q.ah/K}"><g class="d">${prims().map(svgP).join('')}</g></svg><g class="d"><path class="m" d="M10 10H${q.W-10}V${q.H-10}H10ZM10 ${y1}H${q.W-10}M${q.W-10-q.rw} ${y1}V${q.H-10}"/>`;
+ if(P.set.norte!=null)g+=`<g transform="translate(${q.W-26} 26)"><circle r="8" style="fill:#fff"/><g transform="rotate(${P.set.norte})"><path d="M0 -6L2.2 3L0 1.6L-2.2 3Z" style="fill:#161616"/></g><text x="${n1(10.5*Math.sin(P.set.norte*PI/180))}" y="${n1(-10.5*Math.cos(P.set.norte*PI/180))}" font-size="4" style="font-weight:700">N</text></g>`;
  g+=tx(13,y1+4.5,'Referencias',3.2,'font-weight:700');
  [...ty,...lin].forEach((t,i)=>{const x=12+(i%q.col)*q.cw,y=y1+7+Math.floor(i/q.col)*8;if(typeof t==='string'){const D=DV[t],B=ico(t).match(/viewBox="([^"]+)"/)[1];g+=`<svg x="${x}" y="${y}" width="9" height="7.4" viewBox="${B}">${sym(t,{x:0,y:0,r:0}).map(p=>({...p,c:undefined})).map(svgP).join('')}</svg>`;const p=D.n.length>23?(z=>{const k=z.lastIndexOf(' ',23);return[z.slice(0,k),z.slice(k+1)]})(D.n):[D.n];p.forEach((l,j)=>g+=tx(x+10.5,y+3.7+(p.length>1?(j?1.4:-1.4):0),l,2.5))}else{g+=`<path d="M${x} ${y+3.7}h9" style="${t[0]}"/>`+tx(x+10.5,y+3.7,t[1],2.45)}});
  const rx=q.W-10-q.rw,rh=q.sh/6,ro=[['Obra',P.name],['Plano','Instalación eléctrica'],['Dibujó',L.dib||''],['Curso / Profesor',L.cur||''],['Fecha',L.fec||new Date().toLocaleDateString('es-AR')],['Escala','1:'+N+'   ('+L.hoja+')']];
@@ -1370,6 +1386,16 @@ function lamina(){const L={hoja:'A4',esc:'auto',pl:true,...P.set.lam},la=lat,sD=
   tab('Por circuito',['Circuito','Tipo','Bocas','Cable','Térmica'],circT(),[.2,.32,.14,.14,.2]);
   s+=tx(15,y,'El interruptor con toma cuenta como interruptor en la tabla por ambiente y como boca en la de circuitos.',2.6,'fill:#555');pg.push({s:s+'</g></svg>',W,H})}
  return{pg,N,no,min:Math.ceil(q.m)}}finally{lat=la;expo=false;lamN=0;sel=sD}}
+/* presupuesto: hojas A4 con los materiales por rubro. Lo que no tiene precio confirmado lleva un asterisco */
+function presuP(){const W=210,H=297,L=P.set.lam||{},pg=[],tx=(x,y,s,h=3.3,e='')=>`<text x="${x}" y="${y}" font-size="${h}" style="text-anchor:start;${e}">${esc(s)}</text>`,td=(x,y,s,h,e='')=>tx(x,y,s,h,'text-anchor:end;'+e),co=(v,n)=>String(v).length>n?String(v).slice(0,n-1)+'…':String(v),b7='font-weight:700';let s='',y=0,est=0,sin=0;
+ const ca=()=>{s+=tx(15,y,'Material',3,'fill:#555')+tx(92,y,'Cantidad',3,'fill:#555')+td(162,y,'Precio',3,'fill:#555')+td(195,y,'Subtotal',3,'fill:#555')+`<path class="m" d="M15 ${y+3.5}H195"/>`;y+=10},
+ nu=()=>{if(s)pg.push(s);s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W*5}" height="${H*5}" style="color-scheme:light"><style>${estD()} .d path{stroke-width:.8} .d .m{stroke-width:2!important}</style><rect width="${W}" height="${H}" fill="#fff"/><g class="d">`;y=20;if(!pg.length){s+=tx(15,y,'Presupuesto de materiales eléctricos',6.5,b7);y+=10;s+=tx(15,y,'Obra: '+co(P.name,60),4)+td(195,y,L.fec||new Date().toLocaleDateString('es-AR'),4);y+=7;if(L.dib){s+=tx(15,y,'Hizo: '+co(L.dib,60),4);y+=7}y+=5}ca()};
+ nu();const G=[...new Set(M.b.X.map(x=>x.g))];
+ for(const g of G){const X=M.b.X.filter(x=>x.g===g&&x.q>0);if(!X.length)continue;if(y>H-45)nu();s+=tx(15,y,g,3.9,b7)+td(195,y,money(X.reduce((a,x)=>a+x.t,0)),3.9,b7);y+=7.5;
+  for(const x of X){if(y>H-26){nu();s+=tx(15,y,g+' (sigue)',3.9,b7);y+=7.5}const e=!x.x&&!x.cn&&P.precios[x.k]==null&&!CAT[x.k.split('|')[0]][2]&&x.p>0,u=UN[x.u]||UN.u;if(e)est++;if(!x.p)sin++;
+   s+=tx(15,y,co(x.l||CAT[x.k][0],42))+tx(92,y,co((x.m?nf(x.m,1)+' m'+(x.q<1?'':' · '):'')+(x.m&&x.q<1?' sueltos':nf(x.q,x.q%1?2:0)+' '+u[x.q===1?0:1]),26))+td(162,y,x.p?money(x.p)+(e?' *':''):'sin precio')+td(195,y,x.p?money(x.t):'–')+`<path d="M15 ${y+3}H195" style="stroke:#d5d5d0"/>`;y+=6.6}y+=4}
+ if(y>H-45)nu();s+=`<path class="m" d="M15 ${y}H195"/>`;y+=8;s+=tx(15,y,'Total',6,b7)+td(195,y,money(M.b.tot),6,b7);y+=9;if(est){s+=tx(15,y,'* Precio estimado, a confirmar.',3,'fill:#555');y+=5}if(sin)s+=tx(15,y,sin===1?'Hay 1 elemento sin precio que no está sumado.':`Hay ${sin} elementos sin precio que no están sumados.`,3,'fill:#555');
+ pg.push(s);return pg.map((q,i)=>({s:q+td(195,H-10,`Hoja ${i+1} de ${pg.length}`,3,'fill:#555')+'</g></svg>',W,H}))}
 /* PDF minimo: una imagen JPEG por pagina, al tamaño real de la hoja */
 async function pdf(pg){const enc=new TextEncoder,B=[],of=[];let n=0;const w=x=>{const u=typeof x==='string'?enc.encode(x):x;B.push(u);n+=u.length},ob=(i,x)=>{of[i]=n;w(i+' 0 obj\n');for(const q of x)w(q);w('\nendobj\n')};
  w('%PDF-1.4\n%âãÏÓ\n');ob(1,['<</Type/Catalog/Pages 2 0 R>>']);ob(2,[`<</Type/Pages/Count ${pg.length}/Kids[${pg.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`]);
@@ -1400,10 +1426,10 @@ const csvP=()=>save(fn('-bocas.csv'),aCsv([['Ambiente','Superficie (m²)','Luces
 const csv=()=>save(fn('-presupuesto.csv'),aCsv([['Rubro','Material','Metros','Cantidad','Precio unitario','Subtotal'],...lines(),['','','','','Total',Math.round(M.b.tot)]]));
 const aCsv=L=>'\ufeff'+L.map(r=>r.map(c=>{c=String(c);if(/^[=+\-@]/.test(c))c="'"+c;return'"'+c.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');
 const copy=async()=>{const t=lines().map(l=>`${l[3]} × ${l[1]}${l[2]?` (${l[2]} m)`:''}: ${money(l[5])}`).join('\n')+'\nTotal: '+money(M.b.tot);try{await navigator.clipboard.writeText(t);say('Lista copiada')}catch{say('El navegador no dejó copiar.')}};
-async function exp(k){if(k==='lam0')return dLam();if(k==='pla')return csvP();if(k==='lam'){try{return save(fn('-lamina.pdf'),await pdf(lamina().pg))}catch{return say('No se pudo armar el PDF.')}}if(k==='json')return aArch();if(k==='csv')return csv();if(k==='svg')return save(fn('.svg'),svgDoc()[0]);
+async function exp(k){if(k==='lam0')return dLam();if(k==='pla')return csvP();if(k==='lam'){try{return save(fn('-lamina.pdf'),await pdf(lamina().pg))}catch{return say('No se pudo armar el PDF.')}}if(k==='prP'){try{return save(fn('-presupuesto.pdf'),await pdf(presuP()))}catch{return say('No se pudo armar el PDF.')}}if(k==='json')return aArch();if(k==='csv')return csv();if(k==='svg')return save(fn('.svg'),svgDoc()[0]);
  if(k==='dxf')return save(fn(window.claude?.use?'.dxf.txt':'.dxf'),dxf());
  const[s,w,h]=svgDoc(),i=new Image;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);try{await i.decode()}catch{return say('No se pudo crear la imagen.')}const c=document.createElement('canvas'),f=Math.min(1,4000/Math.max(w,h));c.width=w*f;c.height=h*f;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>b?save(fn('.png'),b):say('No se pudo crear la imagen.'))}
-$('bExp').onclick=()=>{dlg.innerHTML=`<h2>Exportar</h2><h3>Para seguir después</h3><div class="pl"><button data-ex="json">Guardar el plano en un archivo</button></div><p>Para seguirlo en esta u otra computadora, arrastrá el archivo sobre la app, o usá “Abrir archivo” tocando el nombre del plano.</p><h3>Para otros programas o imprimir</h3><div class="pl"><button data-ex="lam0">Lámina para imprimir (PDF)</button></div><div class="pl"><button data-ex="png">Imagen del plano (PNG)</button></div><div class="pl"><button data-ex="svg">Plano vectorial (SVG)</button></div><div class="pl"><button data-ex="dxf">Para LibreCAD (DXF, en cm y por capas)</button></div>${window.claude?.use?'<p>El DXF baja con “.txt” al final. Borrale esa parte del nombre antes de abrirlo.</p>':''}<div class="pl"><button data-ex="csv">Presupuesto en planilla (CSV)</button></div><div class="pl"><button data-ex="pla">Planilla de bocas (CSV)</button></div><div class="row"><button class="sec" data-c="1">Cerrar</button></div>`;dlg.showModal()};
+$('bExp').onclick=()=>{dlg.innerHTML=`<h2>Exportar</h2><h3>Para seguir después</h3><div class="pl"><button data-ex="json">Guardar el plano en un archivo</button></div><p>Para seguirlo en esta u otra computadora, arrastrá el archivo sobre la app, o usá “Abrir archivo” tocando el nombre del plano.</p><h3>Para otros programas o imprimir</h3><div class="pl"><button data-ex="lam0">Lámina para imprimir (PDF)</button></div><div class="pl"><button data-ex="prP">Presupuesto (PDF)</button></div><div class="pl"><button data-ex="png">Imagen del plano (PNG)</button></div><div class="pl"><button data-ex="svg">Plano vectorial (SVG)</button></div><div class="pl"><button data-ex="dxf">Para LibreCAD (DXF, en cm y por capas)</button></div>${window.claude?.use?'<p>El DXF baja con “.txt” al final. Borrale esa parte del nombre antes de abrirlo.</p>':''}<div class="pl"><button data-ex="csv">Presupuesto en planilla (CSV)</button></div><div class="pl"><button data-ex="pla">Planilla de bocas (CSV)</button></div><div class="row"><button class="sec" data-c="1">Cerrar</button></div>`;dlg.showModal()};
 
 /* ---------- ejemplo ---------- */
 function ejemplo(){const p=nuevo('Ejemplo: monoambiente con dormitorio');p.demo=1;const[lp,c1,c2,c3]=p.circ.map(c=>c.id);
@@ -1431,7 +1457,7 @@ addEventListener('storage',e=>{if(e.key===LS+'index'){const l=ls.get('index');if
  const foco=document.activeElement;if(foco?.closest?.('#body,#ctx'))foco.blur();pts.clear();op=null;stash=null;undo.push(last);if(undo.length>80)undo.shift();redo=[];P=n;last=JSON.stringify(P);if(sel&&!by(...sel))sel=null;model();ui();
  if(!avP){avP=1;say('Este plano está abierto en otra pestaña: los cambios aparecen en las dos.')}});
 $('bCar').onclick=carR;let ya;try{ya=sessionStorage.getItem('plano-electrico:abierto')}catch{}if(!(pl&&ya===P.id))inicio();connect();carI();
-window.__app={riel,get ver(){return ver},pisa,get LT(){return LT},get P(){return P},get M(){return M},checks,dxf,lamina,pdf,planilla,svgDoc,norm,DV,model,setTool,get V(){return V}};
+window.__app={riel,get ver(){return ver},pisa,get LT(){return LT},get P(){return P},get M(){return M},checks,dxf,lamina,presuP,pdf,planilla,svgDoc,norm,DV,model,setTool,get V(){return V}};
 }
 </script>
 </body>
